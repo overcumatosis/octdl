@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "packages": {
+    "ghostframe": {
+      "name": "GhostFrame",
+      "description": "Standalone window stealth tool.",
+      "version": "3.0.0.0",
+      "url": "https://github.com/overcumatosis/GhostFrame/releases/download/3.0.0.0/GhostFrame.exe",
+      "sha256": "eba3cd8461dc6108d72fe7c7de5a6af14c37f3a330eb2e4f0aaf0b78eb72e3a0",
+      "bin": "GhostFrame.exe",
+      "homepage": "https://github.com/overcumatosis/GhostFrame"
+    },
+    "example-zip-package": {
+      "name": "Example",
+      "description": "A package distributed as a zip archive.",
+      "version": "1.2.3",
+      "url": "https://example.com/Example-1.2.3-win64.zip",
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bin": "Example.exe",
+      "homepage": "https://example.com"
+    }
+  }
+}

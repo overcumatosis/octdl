@@ -1,0 +1,5 @@
+dist/
+.octdl/
+.idea/
+.vscode/
+*.test
