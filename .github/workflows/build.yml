@@ -1,0 +1,91 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            artifact: octdl-windows-amd64
+          - arch: arm64
+            artifact: octdl-windows-arm64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Test
+        if: matrix.arch == 'amd64'
+        run: go test ./...
+
+      - name: Vet
+        if: matrix.arch == 'amd64'
+        run: go vet ./...
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_type == 'tag' && github.ref_name || github.sha }}"
+          if ($version -match '^v') { $version = $version.Substring(1) }
+          if ($version.Length -gt 12) { $version = $version.Substring(0, 7) }
+
+          $env:CGO_ENABLED = "0"
+          $env:GOOS = "windows"
+          $env:GOARCH = "${{ matrix.arch }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+
+          $output = "dist/octdl-${{ matrix.arch }}.exe"
+          go build -trimpath -buildvcs=false -ldflags "-s -w -X main.version=$version" -o $output ./cmd/octdl
+          if ($LASTEXITCODE -ne 0) { throw "go build failed" }
+
+          $hash = (Get-FileHash $output -Algorithm SHA256).Hash.ToLower()
+          "$hash  $(Split-Path -Leaf $output)" | Out-File -FilePath "$output.sha256" -Encoding ascii
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: dist/
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.sha256 \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes

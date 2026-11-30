@@ -1,5 +1,7 @@
 # octdl
 
+[![build](https://github.com/overcumatosis/octdl/actions/workflows/build.yml/badge.svg)](https://github.com/overcumatosis/octdl/actions/workflows/build.yml)
+
 `octdl` is a small, zero-administrator package manager for Windows. It installs
 portable applications into `%USERPROFILE%\.octdl`, creates `.cmd` shims, and
 only changes the per-user `PATH` value under `HKCU\Environment`.
