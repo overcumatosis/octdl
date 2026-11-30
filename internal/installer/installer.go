@@ -238,6 +238,10 @@ func (i *Installer) installResolvedLocked(ctx context.Context, resolved *resolve
 	manifestBins := resolved.Bins
 	if len(opts.Bins) > 0 {
 		manifestBins = opts.Bins
+	} else if resolved.Kind == resolver.AssetExe {
+		// The standalone executable may have been sanitized while copying;
+		// discover its actual name instead of trusting the remote asset name.
+		manifestBins = nil
 	}
 	bins, err := DiscoverBins(staging, manifestBins)
 	if err != nil {

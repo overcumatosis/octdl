@@ -17,6 +17,12 @@ No elevation, `Program Files`, `HKLM`, or Developer Mode is required.
 .\build.ps1 -Version 0.1.0
 ```
 
+If PowerShell blocks local scripts, run:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Version 0.1.0
+```
+
 The result is `dist\octdl.exe`. The build uses `CGO_ENABLED=0`, `-trimpath`, and
 `-ldflags "-s -w"`. The executable has no third-party runtime DLL dependencies.
 

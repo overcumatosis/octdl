@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	lockStaleAfter = 30 * time.Minute
+	lockStaleAfter = 2 * time.Hour
 	lockWait       = 5 * time.Second
 )
 
