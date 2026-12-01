@@ -24,6 +24,15 @@ irm https://overcumatosis.github.io/octdl | iex
 
 It also verifies the release SHA-256 before running anything.
 
+The script accepts a few switches when you need them:
+
+```powershell
+$s = irm https://overcumatosis.github.io/octdl
+& ([scriptblock]::Create($s)) -InstallDir D:\Tools\octdl
+& ([scriptblock]::Create($s)) -Uninstall
+& ([scriptblock]::Create($s)) -Version v0.1.2
+```
+
 Already have `octdl.exe`? Run it once and it offers the same setup, or call it
 explicitly:
 
