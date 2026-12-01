@@ -99,6 +99,26 @@ func TestResolveDirDefault(t *testing.T) {
 	}
 }
 
+func TestInspectCustomDir(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "octdl")
+	if _, err := Install(io.Discard, Options{Dir: dir, NoPath: true}); err != nil {
+		t.Fatal(err)
+	}
+	status, err := Inspect(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !status.Installed {
+		t.Fatal("expected the custom install to be detected")
+	}
+	if status.Dir != filepath.Clean(dir) {
+		t.Fatalf("Dir = %q, want %q", status.Dir, filepath.Clean(dir))
+	}
+	if status.RunningThere {
+		t.Fatal("the test process does not run from the custom install")
+	}
+}
+
 func TestSamePath(t *testing.T) {
 	if !samePath(`C:\A\octdl.exe`, `c:\a\OCTDL.EXE`) {
 		t.Fatal("expected case-insensitive match")

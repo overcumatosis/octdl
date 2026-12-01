@@ -186,7 +186,7 @@ func Inspect(dir string) (*Status, error) {
 	if info, statErr := os.Stat(status.InstalledExe); statErr == nil && !info.IsDir() {
 		status.Installed = true
 	}
-	status.DirInPath, _ = env.UserPathContains(dir)
+	status.DirInPath, _ = env.UserPathContains(status.Dir)
 	if paths, pathsErr := state.DefaultPaths(); pathsErr == nil {
 		status.ShimsDir = paths.Shims
 		status.ShimsInPath, _ = env.UserPathContains(paths.Shims)
