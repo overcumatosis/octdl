@@ -1,6 +1,7 @@
 package state
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 )
@@ -33,6 +34,36 @@ func TestConfigRejectsInvalidSiteURL(t *testing.T) {
 	cfg.SiteURL = "not a url"
 	if err := cfg.Validate(); err == nil {
 		t.Fatal("expected validation error")
+	}
+}
+
+func TestConfigMigratesLegacySiteURL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	data := []byte(`{"site_url":"` + LegacySiteURL + `","default_owners":["overcumatosis"],"site_timeout_seconds":5}`)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SiteURL != DefaultSiteURL {
+		t.Fatalf("legacy URL was not migrated: %q", cfg.SiteURL)
+	}
+}
+
+func TestConfigKeepsCustomSiteURL(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	data := []byte(`{"site_url":"https://example.test/index.json"}`)
+	if err := os.WriteFile(path, data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.SiteURL != "https://example.test/index.json" {
+		t.Fatalf("custom URL was overwritten: %q", cfg.SiteURL)
 	}
 }
 

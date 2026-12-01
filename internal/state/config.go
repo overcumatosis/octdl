@@ -13,7 +13,11 @@ import (
 
 const (
 	// DefaultSiteURL points at the curated package registry hosted on GitHub Pages.
-	DefaultSiteURL = "https://overcumatosis.github.io/octdl/index.json"
+	// It is a plain file, because /octdl itself is the bootstrap script.
+	DefaultSiteURL = "https://overcumatosis.github.io/octdl.json"
+	// LegacySiteURL was the registry location before /octdl became the
+	// one-line installer. Existing configs are migrated in Normalize.
+	LegacySiteURL = "https://overcumatosis.github.io/octdl/index.json"
 	// DefaultSiteTimeout is the timeout for fetching the site index.
 	DefaultSiteTimeout = 5
 )
@@ -25,6 +29,8 @@ type Config struct {
 	SiteURL            string   `json:"site_url"`
 	DefaultOwners      []string `json:"default_owners"`
 	SiteTimeoutSeconds int      `json:"site_timeout_seconds"`
+	// SelfDir records a non-default folder chosen with "octdl self install --dir".
+	SelfDir string `json:"self_dir,omitempty"`
 }
 
 func DefaultConfig() Config {
@@ -83,7 +89,7 @@ func SaveConfig(path string, cfg Config) error {
 
 func (c *Config) Normalize() {
 	c.SiteURL = strings.TrimSpace(c.SiteURL)
-	if c.SiteURL == "" {
+	if c.SiteURL == "" || isLegacySiteURL(c.SiteURL) {
 		c.SiteURL = DefaultSiteURL
 	}
 	if c.SiteTimeoutSeconds <= 0 {
@@ -107,6 +113,10 @@ func (c *Config) Normalize() {
 		owners = []string{"overcumatosis"}
 	}
 	c.DefaultOwners = owners
+}
+
+func isLegacySiteURL(value string) bool {
+	return strings.EqualFold(strings.TrimRight(strings.TrimSpace(value), "/"), strings.TrimRight(LegacySiteURL, "/"))
 }
 
 func (c Config) Validate() error {

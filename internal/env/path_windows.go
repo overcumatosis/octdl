@@ -65,16 +65,8 @@ func EnsureUserPath(dir string) error {
 		return fmt.Errorf("user PATH would exceed %d characters", maxPathValue)
 	}
 
-	switch valueType {
-	case registry.EXPAND_SZ:
-		err = key.SetExpandStringValue("Path", newValue)
-	case registry.SZ, 0:
-		err = key.SetStringValue("Path", newValue)
-	default:
-		return fmt.Errorf("unsupported user PATH registry type %d", valueType)
-	}
-	if err != nil {
-		return fmt.Errorf("write user PATH: %w", err)
+	if err := writeUserPath(key, newValue, valueType); err != nil {
+		return err
 	}
 	if err := setProcessPath(newValue, valueType); err != nil {
 		return err
@@ -83,6 +75,76 @@ func EnsureUserPath(dir string) error {
 		return fmt.Errorf("PATH was updated, but WM_SETTINGCHANGE failed: %w", err)
 	}
 	return nil
+}
+
+// RemoveUserPath removes dir from the HKCU Environment Path value. Other
+// entries and the registry value type are preserved. It reports whether the
+// value actually changed.
+func RemoveUserPath(dir string) (bool, error) {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return false, err
+	}
+	abs = filepath.Clean(abs)
+
+	key, err := registry.OpenKey(registry.CURRENT_USER, "Environment", registry.QUERY_VALUE|registry.SET_VALUE)
+	if err != nil {
+		return false, fmt.Errorf("open HKCU\\Environment: %w", err)
+	}
+	defer key.Close()
+
+	value, valueType, err := readUserPath(key)
+	if err != nil {
+		return false, err
+	}
+	updated, changed := removePathEntry(value, abs)
+	if !changed {
+		return false, nil
+	}
+	if err := writeUserPath(key, updated, valueType); err != nil {
+		return false, err
+	}
+	if err := setProcessPath(updated, valueType); err != nil {
+		return true, err
+	}
+	if err := broadcastEnvironmentChange(); err != nil {
+		return true, fmt.Errorf("PATH was updated, but WM_SETTINGCHANGE failed: %w", err)
+	}
+	return true, nil
+}
+
+func writeUserPath(key registry.Key, value string, valueType uint32) error {
+	var err error
+	switch valueType {
+	case registry.EXPAND_SZ:
+		err = key.SetExpandStringValue("Path", value)
+	case registry.SZ, 0:
+		err = key.SetStringValue("Path", value)
+	default:
+		return fmt.Errorf("unsupported user PATH registry type %d", valueType)
+	}
+	if err != nil {
+		return fmt.Errorf("write user PATH: %w", err)
+	}
+	return nil
+}
+
+// removePathEntry returns value with every entry matching dir removed, and
+// reports whether something was removed.
+func removePathEntry(value, dir string) (string, bool) {
+	entries, found := findPathEntry(value, dir)
+	if !found {
+		return value, false
+	}
+	target := canonicalPath(dir)
+	kept := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		if canonicalPath(entry) == target {
+			continue
+		}
+		kept = append(kept, entry)
+	}
+	return strings.Join(kept, ";"), true
 }
 
 func readUserPath(key registry.Key) (string, uint32, error) {
@@ -117,6 +179,7 @@ func decodeUTF16(data []byte) string {
 func findPathEntry(value, dir string) ([]string, bool) {
 	var entries []string
 	target := canonicalPath(dir)
+	found := false
 	for _, raw := range strings.Split(value, ";") {
 		entry := strings.TrimSpace(raw)
 		if entry == "" {
@@ -124,10 +187,10 @@ func findPathEntry(value, dir string) ([]string, bool) {
 		}
 		entries = append(entries, entry)
 		if canonicalPath(entry) == target {
-			return entries, true
+			found = true
 		}
 	}
-	return entries, false
+	return entries, found
 }
 
 func canonicalPath(value string) string {
